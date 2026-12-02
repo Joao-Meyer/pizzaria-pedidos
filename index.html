@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Pizzaria do Bairro</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; background: #f4f1ea; color: #222; }
+  header { background: #b3261e; color: #fff; padding: 14px 24px; }
+  header h1 { margin: 0; font-size: 22px; }
+  .container { width: 900px; margin: 20px 24px; position: relative; }
+  .caixa { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+  .caixa h2 { margin: 0 0 12px; font-size: 17px; }
+  input, select, button { font-size: 15px; padding: 8px; margin: 4px 6px 4px 0; }
+  input[type=text], input[type=tel] { width: 260px; }
+  input[type=number] { width: 80px; }
+  #enviar { background: #b3261e; color: #fff; border: 0; border-radius: 4px; padding: 10px 22px; cursor: pointer; }
+  #erro { color: #b3261e; font-family: monospace; margin-top: 8px; min-height: 18px; }
+  #resumo { background: #fff8e1; border: 1px dashed #c9a227; padding: 10px; margin-top: 10px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+  .acoes { position: relative; }
+  .promo { margin-top: 10px; font-size: 14px; color: #555; }
+  footer { margin-top: 30px; text-align: right; }
+  footer a { font-size: 10px; color: #bbb; text-decoration: none; cursor: pointer; }
+
+  @media (max-width: 800px) {
+    .promo { position: absolute; left: 0; top: 0; width: 460px; margin: 0; background: #fff; border: 1px solid #ddd; padding: 12px; }
+  }
+  @media print { header, footer { display: none; } }
+</style>
+</head>
+<body>
+<header><h1>Pizzaria do Bairro · Cadastro de pedidos</h1></header>
+
+<div class="container">
+  <div class="caixa" id="formulario">
+    <h2>Novo pedido</h2>
+    <input type="text" id="nome" placeholder="Nome do cliente"><br>
+    <input type="tel" id="telefone" placeholder="Telefone"><br>
+    <input type="text" id="endereco" placeholder="Endereço de entrega"><br>
+    <label for="sabor">Sabor:</label>
+    <select id="sabor">
+      <option value="">Escolha…</option>
+    </select>
+    <label for="quantidade">Quantidade:</label>
+    <input type="number" id="quantidade" value="1">
+
+    <div id="resumo">Resumo do pedido: escolha um sabor.</div>
+    <div>Total: <strong id="total">R$ 0,00</strong></div>
+
+    <div class="acoes">
+      <button id="enviar" type="button">Enviar pedido</button>
+      <div class="promo">Hoje: borda recheada grátis em pedidos acima de R$ 60,00.</div>
+    </div>
+    <div id="erro"></div>
+  </div>
+
+  <div class="caixa">
+    <h2>Pedidos de hoje</h2>
+    <table>
+      <thead><tr><th>Cliente</th><th>Sabor</th><th>Qtd</th><th>Total</th></tr></thead>
+      <tbody id="pedidos"></tbody>
+    </table>
+  </div>
+
+  <footer><a onclick="window.print()">imprimir</a></footer>
+</div>
+
+<script>
+  // Cardápio: o texto do preço aparece na lista; "nomeNoPedido" aparece no resumo e na tabela.
+  var sabores = [
+    { nome: 'Mussarela',     preco: 30, precoTexto: 'R$ 30',    nomeNoPedido: 'Mussarela' },
+    { nome: 'Calabresa',     preco: 32, precoTexto: 'R$ 32,00', nomeNoPedido: 'Calabreza' },
+    { nome: 'Portuguesa',    preco: 35, precoTexto: 'R$ 35.0',  nomeNoPedido: 'Portuguesa' },
+    { nome: 'Quatro queijos', preco: 38, precoTexto: 'R$ 38,00', nomeNoPedido: 'Quatro queijos' }
+  ];
+
+  var campoSabor = document.getElementById('sabor');
+  var campoQuantidade = document.getElementById('quantidade');
+  var resumo = document.getElementById('resumo');
+  var total = document.getElementById('total');
+  var erro = document.getElementById('erro');
+  var tabela = document.getElementById('pedidos');
+
+  sabores.forEach(function (s, i) {
+    var op = document.createElement('option');
+    op.value = i;
+    op.textContent = s.nome + ' — ' + s.precoTexto;
+    campoSabor.appendChild(op);
+  });
+
+  function formatar(valor) {
+    return 'R$ ' + valor.toFixed(2).replace('.', ',');
+  }
+
+  function atualizarResumo() {
+    if (campoSabor.value === '') {
+      resumo.textContent = 'Resumo do pedido: escolha um sabor.';
+      total.textContent = 'R$ 0,00';
+      return;
+    }
+    var s = sabores[campoSabor.value];
+    var qtd = Number(campoQuantidade.value);
+    resumo.textContent = 'Resumo do pedido: ' + qtd + ' × ' + s.nomeNoPedido;
+    total.textContent = formatar(s.preco * qtd);
+  }
+
+  campoSabor.addEventListener('change', atualizarResumo);
+
+  document.getElementById('enviar').addEventListener('click', function () {
+    var nome = document.getElementById('nome').value.trim();
+    var telefone = document.getElementById('telefone').value.trim();
+    var endereco = document.getElementById('endereco').value.trim();
+
+    if (nome === '' || telefone === '' || endereco === '' || campoSabor.value === '') {
+      erro.textContent = 'Error 400: Bad Request - field validation failed';
+      return;
+    }
+    erro.textContent = '';
+
+    var s = sabores[campoSabor.value];
+    var qtd = campoQuantidade.value;
+    var totalAtual = total.textContent;
+
+    setTimeout(function () {
+      var linha = document.createElement('tr');
+      [nome, s.nomeNoPedido, qtd, totalAtual].forEach(function (texto) {
+        var td = document.createElement('td');
+        td.textContent = texto;
+        linha.appendChild(td);
+      });
+      tabela.appendChild(linha);
+    }, 8000);
+  });
+</script>
+</body>
+</html>
